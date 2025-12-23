@@ -1,0 +1,78 @@
+@startuml
+title Gym Class Booking – Main Scenario (Happy Path)
+
+actor Member
+participant "CLI UI\n(main.py)" as UI
+participant "GymSystem\n(gym_system.GymSystem)" as System
+database "In-memory data\n(members, sessions, bookings)" as Data
+
+== Έναρξη εφαρμογής ==
+
+Member -> UI : Εκκίνηση προγράμματος\n(εισαγωγή ονόματος & email)
+UI -> System : find_or_create_member(name, email)
+System -> Data : αναζήτηση μέλους με email
+Data --> System : Member ή None
+System --> UI : Member object
+
+== Προβολή διαθέσιμων μαθημάτων (Επιλογή 1) ==
+
+Member -> UI : Επιλογή "1. Προβολή διαθέσιμων μαθημάτων"
+UI -> System : list_sessions()
+System -> Data : ανάγνωση λίστας sessions
+Data --> System : sessions list
+System --> UI : sessions list
+UI --> Member : εμφάνιση 1: Yoga, 2: Pilates, 3: HIIT
+
+== Κράτηση μαθήματος (Επιλογή 2) ==
+
+Member -> UI : Επιλογή "2. Κράτηση μαθήματος"
+
+UI -> System : list_sessions()  ' ξαναδείχνουμε τα μαθήματα
+System -> Data : ανάγνωση λίστας sessions
+Data --> System : sessions list
+System --> UI : sessions list
+UI --> Member : εμφάνιση λίστας μαθημάτων
+
+Member -> UI : Εισαγωγή session_id (π.χ. 3)
+UI -> System : book_session(member, session_id)
+
+activate System
+System -> System : find_session_by_id(session_id)
+System -> Data : ανάγνωση session
+Data --> System : ClassSession ή None
+
+alt session not found
+    System --> UI : "Δεν βρέθηκε μάθημα"
+    deactivate System
+else session found
+    System -> System : session.has_free_spot()
+    alt no free spot
+        System --> UI : "Το μάθημα είναι πλήρες"
+        deactivate System
+    else free spot
+        System -> System : session.add_participant()
+        System -> Data : ενημέρωση current_participants
+        System -> System : δημιουργία Booking
+        System -> Data : αποθήκευση Booking
+        System --> UI : Booking object
+        deactivate System
+    end
+end
+
+UI --> Member : "Η κράτηση ολοκληρώθηκε"\n+ στοιχεία Booking
+
+== Προβολή κρατήσεων (Επιλογή 3) ==
+
+Member -> UI : Επιλογή "3. Προβολή κρατήσεων μου"
+UI -> System : bookings_for_member(member)
+System -> Data : φιλτράρισμα bookings ανά member
+Data --> System : λίστα bookings
+System --> UI : λίστα bookings
+UI --> Member : εμφάνιση "Booking 1 - George Fragiadakis -> HIIT..."
+
+== Έξοδος (Επιλογή 0) ==
+
+Member -> UI : Επιλογή "0. Έξοδος"
+UI --> Member : "Έξοδος από το σύστημα. Αντίο!"
+
+@enduml

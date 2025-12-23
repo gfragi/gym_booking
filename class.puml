@@ -1,0 +1,36 @@
+@startuml
+class Member {
+  +member_id: int
+  +name: str
+  +email: str
+}
+
+class ClassSession {
+  +session_id: int
+  +title: str
+  +date: str
+  +time: str
+  +capacity: int
+  +current_participants: int
+}
+
+class Booking {
+  +booking_id: int
+  +member: Member
+  +session: ClassSession
+}
+
+class GymSystem {
+  +members
+  +sessions
+  +bookings
+  +register_member()
+  +list_sessions()
+  +book_session()
+  +list_bookings_for_member()
+}
+
+Member "1" -- "0..*" Booking
+ClassSession "1" -- "0..*" Booking
+
+@enduml
